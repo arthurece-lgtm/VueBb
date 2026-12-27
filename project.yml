@@ -1,0 +1,48 @@
+# Génère VueBb.xcodeproj avec XcodeGen :  brew install xcodegen && xcodegen generate
+# Le projet généré n'est pas versionné (voir .gitignore) : ce fichier est la source de vérité.
+name: VueBb
+
+options:
+  bundleIdPrefix: com.vuebb
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  VueBbCore:
+    path: Packages/VueBbCore
+
+targets:
+  VueBb:
+    type: application
+    platform: iOS
+    sources:
+      - path: VueBb
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: VueBbCore
+    info:
+      path: VueBb/Info.plist
+      properties:
+        CFBundleDisplayName: VueBb
+        NSCameraUsageDescription: >-
+          VueBb utilise la caméra pour simuler en direct ce que voit un bébé.
+          Les images sont traitées sur l'appareil, ni enregistrées ni envoyées.
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vuebb.app
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        # Renseigner DEVELOPMENT_TEAM dans Xcode (Signing & Capabilities) pour installer sur un iPhone.

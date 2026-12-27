@@ -1,0 +1,15 @@
+# Xcode / SwiftPM
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcresult
+
+# Généré par XcodeGen (voir project.yml)
+VueBb/Info.plist
+
+# Divers
+.DS_Store
+__pycache__/

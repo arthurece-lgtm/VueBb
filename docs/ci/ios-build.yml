@@ -1,0 +1,36 @@
+# Workflow GitHub Actions prêt à l'emploi : vérifie que le modèle passe ses tests et que l'app compile.
+# À activer en le copiant vers .github/workflows/ios-build.yml (un push de fichier de workflow demande
+# la permission « workflow » côté GitHub, c'est pourquoi il n'est pas déjà installé).
+name: iOS build
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  core-tests:
+    name: Tests du modèle (VueBbCore)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        working-directory: Packages/VueBbCore
+        run: swift test
+
+  app-build:
+    name: Compilation de l'app (simulateur iOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+      - name: Générer le projet
+        run: xcodegen generate
+      - name: Compiler
+        run: >
+          xcodebuild
+          -project VueBb.xcodeproj
+          -scheme VueBb
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build
