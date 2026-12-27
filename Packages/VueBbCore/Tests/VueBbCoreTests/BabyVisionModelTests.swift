@@ -23,14 +23,19 @@ final class BabyVisionModelTests: XCTestCase {
         XCTAssertEqual(BabyVisionModel.acuity(ageMonths: 6), 0.18257418583505536, accuracy: 1e-9)
     }
 
-    func testAcuityAndSaturationAreMonotonic() {
+    func testAcuityAndSaturationEvolveThroughTwelveMonthsThenRemainConstant() {
         var previousAcuity = -Double.infinity
         var previousSaturation = -Double.infinity
-        for age in stride(from: 0.0, through: 12.0, by: 0.25) {
+        for age in stride(from: 0.0, through: 36.0, by: 0.25) {
             let acuity = BabyVisionModel.acuity(ageMonths: age)
             let saturation = BabyVisionModel.saturation(ageMonths: age)
-            XCTAssertGreaterThan(acuity, previousAcuity, "acuité non croissante à \(age) mois")
-            XCTAssertGreaterThanOrEqual(saturation, previousSaturation, "saturation décroissante à \(age) mois")
+            if age <= BabyVisionModel.sourceMaxAgeMonths {
+                XCTAssertGreaterThan(acuity, previousAcuity, "acuité non croissante à \(age) mois")
+                XCTAssertGreaterThanOrEqual(saturation, previousSaturation, "saturation décroissante à \(age) mois")
+            } else {
+                XCTAssertEqual(acuity, previousAcuity, accuracy: 1e-12, "acuité modifiée après 12 mois")
+                XCTAssertEqual(saturation, previousSaturation, accuracy: 1e-12, "saturation modifiée après 12 mois")
+            }
             previousAcuity = acuity
             previousSaturation = saturation
         }
@@ -38,9 +43,22 @@ final class BabyVisionModelTests: XCTestCase {
 
     func testAgeIsClamped() {
         XCTAssertEqual(BabyVisionModel.acuity(ageMonths: -5), BabyVisionModel.acuity(ageMonths: 0))
-        XCTAssertEqual(BabyVisionModel.acuity(ageMonths: 99), BabyVisionModel.acuity(ageMonths: 12))
+        XCTAssertEqual(BabyVisionModel.acuity(ageMonths: 99), BabyVisionModel.acuity(ageMonths: 36))
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: -5), BabyVisionModel.saturation(ageMonths: 0))
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 99), BabyVisionModel.saturation(ageMonths: 12))
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 99), BabyVisionModel.saturation(ageMonths: 36))
+        XCTAssertEqual(BabyVisionModel.parameters(ageMonths: -5).ageMonths, 0)
+        XCTAssertEqual(BabyVisionModel.parameters(ageMonths: 99).ageMonths, 36)
+    }
+
+    func testParametersStayAtTwelveMonthLevelThroughThreeYears() {
+        let atTwelveMonths = BabyVisionModel.parameters(ageMonths: 12)
+        for age in [12.0, 18.0, 24.0, 36.0] {
+            let parameters = BabyVisionModel.parameters(ageMonths: age)
+            XCTAssertEqual(parameters.ageMonths, age)
+            XCTAssertEqual(parameters.acuity, atTwelveMonths.acuity, accuracy: 1e-12)
+            XCTAssertEqual(parameters.saturation, atTwelveMonths.saturation, accuracy: 1e-12)
+            XCTAssertEqual(parameters.snellenLabel, "20/20")
+        }
     }
 
     // MARK: - Saturation
@@ -50,6 +68,8 @@ final class BabyVisionModelTests: XCTestCase {
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 3), 0.60, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 6), 0.90, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 12), 1.00, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 24), 1.00, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 36), 1.00, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 0.5), 0.25, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 5), 0.825, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 9), 0.95, accuracy: 1e-12)
@@ -98,6 +118,17 @@ final class BabyVisionModelTests: XCTestCase {
         }
     }
 
+    func testBlurRemainsConstantAfterTwelveMonths() {
+        let atTwelveMonths = BabyVisionModel.parameters(ageMonths: 12).blurSigmaDegrees
+        for age in [12.5, 18.0, 24.0, 36.0] {
+            XCTAssertEqual(
+                BabyVisionModel.parameters(ageMonths: age).blurSigmaDegrees,
+                atTwelveMonths,
+                accuracy: 1e-12
+            )
+        }
+    }
+
     // MARK: - Champ de vision
 
     func testShortSideFieldOfView() {
@@ -121,8 +152,13 @@ final class BabyVisionModelTests: XCTestCase {
         XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 3.5), "3,5 mois")
         XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 3.74), "3,5 mois")
         XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 3.76), "4 mois")
-        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 12), "12 mois")
-        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 20), "12 mois")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 12), "1 an")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 18), "1 an et 6 mois")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 20), "1 an et 8 mois")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 24), "2 ans")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 30), "2 ans et 6 mois")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 36), "3 ans")
+        XCTAssertEqual(BabyVisionModel.ageLabel(ageMonths: 99), "3 ans")
     }
 
     // MARK: - Étapes
@@ -140,7 +176,10 @@ final class BabyVisionModelTests: XCTestCase {
         XCTAssertEqual(AgeStages.stage(forAgeMonths: 9.5).id, "6-9-mois")
         XCTAssertEqual(AgeStages.stage(forAgeMonths: 10).id, "10-12-mois")
         XCTAssertEqual(AgeStages.stage(forAgeMonths: 12).id, "10-12-mois")
-        XCTAssertEqual(AgeStages.stage(forAgeMonths: 50).id, "10-12-mois")
+        XCTAssertEqual(AgeStages.stage(forAgeMonths: 12.5).id, "apres-12-mois")
+        XCTAssertEqual(AgeStages.stage(forAgeMonths: 24).id, "apres-12-mois")
+        XCTAssertEqual(AgeStages.stage(forAgeMonths: 36).id, "apres-12-mois")
+        XCTAssertEqual(AgeStages.stage(forAgeMonths: 50).id, "apres-12-mois")
     }
 
     func testStagesAreOrderedAndUnique() {
@@ -148,6 +187,9 @@ final class BabyVisionModelTests: XCTestCase {
         XCTAssertEqual(starts, starts.sorted())
         XCTAssertEqual(Set(AgeStages.all.map(\.id)).count, AgeStages.all.count)
         XCTAssertEqual(starts.first, 0)
-        XCTAssertTrue(AgeStages.all.allSatisfy { !$0.lines.isEmpty })
+        XCTAssertTrue(AgeStages.all.allSatisfy { !$0.lines.isEmpty || $0.note != nil })
+        XCTAssertEqual(AgeStages.all.last?.startMonths, 12.5)
+        XCTAssertTrue(AgeStages.all.last?.lines.isEmpty == true)
+        XCTAssertNotNil(AgeStages.all.last?.note)
     }
 }

@@ -1,14 +1,15 @@
 # VueBb — la vue de bébé sur iPhone
 
-Application iPhone qui utilise la caméra pour **simuler en direct ce que voit un bébé**, de la naissance à 12 mois.
-Un curseur d'âge fait évoluer la netteté et l'intensité des couleurs de l'image caméra.
+Application iPhone qui utilise la caméra pour **simuler en direct ce que voit un bébé**, de la naissance à 3 ans (36 mois).
+Un curseur d'âge fait évoluer la netteté et l'intensité des couleurs de l'image caméra jusqu'à 12 mois, puis les maintient constants
+jusqu'à 36 mois, faute de source décrivant leur évolution au-delà de la première année.
 
 > **Ce README est la référence des spécifications.** À chaque itération de développement : le relire en entier
 > (surtout §3 à §6), coder en s'y conformant, puis le mettre à jour (§10 et §13) **avant** de conclure l'itération.
 
 | | |
 |---|---|
-| **Statut** | Itération 1 (MVP) — code écrit, **jamais compilé ni exécuté** (voir §12) |
+| **Statut** | Itération 1.1 (extension 0–36 mois) — code écrit, **jamais compilé ni exécuté** (voir §12) |
 | **Plateforme** | iPhone, iOS 16+, Swift 5 / SwiftUI, portrait |
 | **Rendu** | AVFoundation → Core Image → Metal (GPU), 30 fps visés |
 | **Langue de l'app** | Français |
@@ -32,7 +33,8 @@ Un curseur d'âge fait évoluer la netteté et l'intensité des couleurs de l'im
 ## 2. Objectif et périmètre
 
 **But** : donner à un parent, un étudiant, un curieux, une intuition *visuelle* de la vision du nourrisson et de sa progression
-sur la première année (flou, couleurs ternes au début, puis netteté et couleurs qui s'installent).
+sur les trois premières années (flou, couleurs ternes au début, puis netteté et couleurs qui s'installent). Les effets évoluent
+jusqu'à 12 mois, puis restent constants jusqu'à 36 mois : cette seconde période est un prolongement d'interface, pas une donnée sourcée.
 
 **Dans le périmètre** : simulation illustrative en temps réel via la caméra ; fiches d'information tirées de la source ; comparaison avec la vue adulte.
 
@@ -74,6 +76,13 @@ comptes, réseau, publicité, stockage des images.
 | A2 | « Pas de noir et blanc » *et* « palette limitée » à la naissance. | Saturation de départ **basse mais > 0** (0,20). Jamais de niveaux de gris purs. |
 | A3 | « Se rapproche de celle d'un adulte » à 10–12 mois (pas « égale »). | Acuité = 1,0 à 12 mois par simplification (H2). |
 | A4 | Source commerciale non sourcée scientifiquement. | L'app se présente comme **illustrative** (écran « À propos »), jamais comme exacte médicalement. Toute précision médicale supplémentaire doit être recoupée avec des sources ophtalmologiques avant d'entrer dans ce README. |
+| A5 | La demande couvre 0–3 ans, mais la source s'arrête à 12 mois. | Le curseur est étendu à 36 mois. Après 12 mois, les paramètres restent ceux de 12 mois (**H7**) et l'app affiche cette limite. |
+
+### 3.3 Extension de 12 à 36 mois
+
+Aucune source décrivant l'évolution de la vision entre 12 et 36 mois n'a été ajoutée. L'extension ne doit donc pas être présentée
+comme une simulation médicale de cette période : l'acuité et la saturation sont maintenues à leurs valeurs de 12 mois (**H7**).
+Seuls l'âge affiché et la fiche explicite « Après 12 mois » changent sur cette partie du curseur.
 
 ---
 
@@ -86,7 +95,8 @@ Tant qu'une source validée n'est pas ajoutée ici, **ne pas simuler** :
 - **N3** sensibilité à la lumière, éblouissement, adaptation ;
 - **N4** valeurs d'acuité intermédiaires (autres que 1/30e à la naissance et « proche adulte » à 10–12 mois) ;
 - **N5** perception de contraste chiffrée (la page dit seulement que les contrastes sont perçus) ;
-- **N6** vision binoculaire, convergence, strabisme physiologique.
+- **N6** vision binoculaire, convergence, strabisme physiologique ;
+- **N7** évolution de l'acuité et des couleurs entre 12 et 36 mois : aucun changement supplémentaire n'est simulé (**H7**).
 
 ---
 
@@ -101,6 +111,7 @@ Tant qu'une source validée n'est pas ajoutée ici, **ne pas simuler** :
 | Attirance pour les visages, reconnaissance plus précise à 3 mois | **Mise en avant des visages** (Vision framework) | I4 |
 | Perception de la profondeur qui s'améliore vers 6 mois | **Indices de profondeur** (LiDAR/profondeur) atténués avant 6 mois | I5 |
 | Mémoire visuelle / permanence de l'objet (10–12 mois) | Pas d'effet visuel : **information textuelle** uniquement | I1 ✅ |
+| Absence de source après 12 mois | Acuité et saturation constantes de 12 à 36 mois, avec limite affichée | I1.1 ✅ (**H7**) |
 
 ---
 
@@ -128,6 +139,8 @@ Caméra (1280×720, portrait 720×1280) ─► CIImage ─► [Acuité : flou ga
   Le champ du côté court se déduit du champ horizontal fourni par la caméra :
   `2·atan(tan(h/2) × court/long)` (≈ 38° pour un iPhone grand-angle en 16:9).
 - **Saturation** : interpolation linéaire entre les points de contrôle ci-dessous. *(H4)*
+- **Extension 12–36 mois** : l'âge sélectionné est borné à [0 ; 36], mais les calculs d'acuité et de saturation sont bornés à [0 ; 12].
+  Pour tout âge supérieur à 12 mois, `A(m) = A(12)` et `saturation(m) = saturation(12)`. *(H7)*
 
 ### 6.3 Valeurs de référence (image 720 px de large, champ 38°)
 
@@ -141,6 +154,8 @@ Caméra (1280×720, portrait 720×1280) ─► CIImage ─► [Acuité : flou ga
 | 6 | 0,183 | 20/110 | 0,062 | 1,2 | 3,5 | 0,90 |
 | 9 | 0,427 | 20/47 | 0,027 | 0,5 | 1,5 | 0,95 |
 | 12 | 1,000 | 20/20 | 0,011 | 0,2 | 0,6 | 1,00 |
+| 24 | 1,000 **H7** | 20/20 | 0,011 | 0,2 | 0,6 | 1,00 **H7** |
+| 36 | 1,000 **H7** | 20/20 | 0,011 | 0,2 | 0,6 | 1,00 **H7** |
 
 Ces valeurs sont reproductibles avec `tools/prototype/baby_vision_proto.py` et couvertes par les tests de `VueBbCore`.
 
@@ -154,6 +169,7 @@ Ces valeurs sont reproductibles avec `tools/prototype/baby_vision_proto.py` et c
 | **H4** | Points de contrôle de saturation : 0 → 0,20 · 1 → 0,30 · 2 → 0,45 · 3 → 0,60 · 4 → 0,75 · 6 → 0,90 · 12 → 1,00 | Respecte A1/A2 et les jalons 2–3, 4 et 6 mois | Idem ; I2 raffine par teinte |
 | **H5** | **Intensité ×3 par défaut** (plage ×1 à ×5) | ×1 est exact pour l'angle de champ de la caméra, mais l'écran, regardé à bout de bras, n'occupe que ≈ 11° (7 cm à 35 cm) contre ≈ 38° pour la scène : l'effet paraît donc ≈ 3 à 4× plus discret qu'il ne le serait pour le bébé | Régler après tests sur appareil |
 | **H6** | **Pas de baisse de contraste globale** | La source dit que les contrastes sont perçus ; le flou réduit déjà les détails fins | Ne l'ajouter que si une source le justifie (N5) |
+| **H7** | **Acuité et saturation constantes après 12 mois**, jusqu'à 36 mois | Étendre le curseur à 3 ans sans inventer une progression absente de la source | Ajouter une source validée pour 12–36 mois, puis remplacer le plateau par des points de contrôle sourcés |
 
 Planches de référence du prototype (scène synthétique ; naissance → 12 mois) :
 
@@ -171,10 +187,10 @@ Planches de référence du prototype (scène synthétique ; naissance → 12 moi
 | ID | Exigence | Source / statut |
 |---|---|---|
 | F1 | Flux caméra temps réel plein écran, portrait ; caméra arrière par défaut, bascule vers la frontale (miroir) | — |
-| F2 | Curseur d'âge 0–12 mois par pas de 0,5 mois + raccourcis 0, 1, 2, 3, 4, 6, 9, 12 | — |
-| F3 | Effet d'acuité : flou selon §6.2 | S + H1–H3 |
-| F4 | Effet de couleurs : saturation selon §6.2 | S + H4 |
-| F5 | Fiche d'étape reprenant **uniquement** le texte de la source (`AgeStages`), avec mention explicite des mois sans description | S |
+| F2 | Curseur d'âge 0–36 mois par pas de 0,5 mois + raccourcis 0, 1, 2, 3, 4, 6, 9, 12, 24, 36 | — |
+| F3 | Effet d'acuité : flou selon §6.2, constant après 12 mois | S + H1–H3 + H7 |
+| F4 | Effet de couleurs : saturation selon §6.2, constante après 12 mois | S + H4 + H7 |
+| F5 | Fiche d'étape reprenant **uniquement** le texte de la source (`AgeStages`) jusqu'à 12 mois, avec mention explicite des mois sans description ; fiche « Après 12 mois » indiquant le plateau H7 au-delà | S + H7 |
 | F6 | Comparaison : maintenir le bouton œil pour voir l'image d'origine | — |
 | F7 | Réglage de l'intensité du flou ×1 à ×5 (défaut ×3) | H5 |
 | F8 | Indicateurs affichés : netteté (% de l'adulte + équivalent Snellen) et intensité des couleurs (%) | — |
@@ -202,7 +218,7 @@ VueBb/
 ├── project.yml                    ← définition du projet Xcode (XcodeGen)
 ├── Packages/VueBbCore/            ← modèle de vision : Swift pur + tests (swift test)
 │   ├── Sources/VueBbCore/BabyVisionModel.swift   (acuité, saturation, flou, géométrie, libellés)
-│   ├── Sources/VueBbCore/AgeStage.swift          (fiches d'étape = texte de la source)
+│   ├── Sources/VueBbCore/AgeStage.swift          (fiches d'étape et limite après 12 mois)
 │   └── Tests/VueBbCoreTests/
 ├── VueBb/                         ← app iOS
 │   ├── VueBbApp.swift · ContentView.swift
@@ -210,9 +226,9 @@ VueBb/
 │   ├── Rendering/ BabyVisionRenderer.swift (filtres Core Image) · MetalPreviewView.swift (MTKView) · DemoScene.swift
 │   └── Views/     ControlPanel.swift · InfoSheet.swift
 ├── tools/prototype/baby_vision_proto.py   ← prototype Python des mêmes formules (calibrage visuel)
+├── .github/workflows/ios-build.yml        ← tests VueBbCore et compilation iOS sur macOS
 └── docs/
-    ├── reference/                 ← planches de référence du rendu
-    └── ci/ios-build.yml           ← workflow GitHub Actions prêt à activer
+    └── reference/                 ← planches de référence du rendu
 ```
 
 ---
@@ -260,6 +276,7 @@ ajouter le package local `Packages/VueBbCore` (*File ▸ Add Package Dependencie
 |---|---|---|---|
 | **I0** | Spécifications (ce README) | Source lue, tableau §3, hypothèses §6.4 | ✅ fait |
 | **I1 — MVP** | Caméra live + curseur 0–12 mois + flou d'acuité + saturation + fiches d'étape + comparaison + intensité + repli sans caméra + « À propos » | F1–F10 ; tests `VueBbCore` verts ; checklist §12 passée sur iPhone réel | 🟡 **code écrit, non compilé ni testé** |
+| **I1.1 — 0–3 ans** | Curseur étendu à 36 mois, raccourcis 24/36 mois, libellés en années, plateau et fiche explicite après 12 mois | F2–F5 ; tests des bornes 24/36 et du plateau H7 ; checklist §12 passée sur iPhone réel | 🟡 **code écrit, non compilé ni testé** |
 | **I2** | **Couleurs sélectives** : rouge/bleu/vert gardent plus de saturation que jaune/orange/violet/rose entre 2 et 6 mois | À 3 mois, le rouge du jouet est visiblement plus saturé que le rose/orange ; à 6 mois, plus d'écart ; tests de la courbe par teinte | ⬜ |
 | **I3** | **Mouvement** : persistance temporelle (traînée) sur les mouvements rapides avant 4 mois ; réduite progressivement | Un objet agité rapidement laisse une traînée à 1 mois, pas à 4 mois ; coût GPU mesuré ; **H** étiquetée | ⬜ |
 | **I4** | **Visages** : détection (Vision) ; mise en avant des visages 0–3 mois ; indicateur « reconnaissance » à 3 mois | Visage détecté à ≥ 25 fps ; effet réglable ; **H** étiquetée (la source parle d'attention, pas de netteté) | ⬜ |
@@ -273,17 +290,20 @@ Légende : ✅ fait · 🟡 écrit mais non validé · ⬜ à faire.
 
 ## 11. Plan de test
 
-- **Automatique** (`swift test`, dans `VueBbCore`) : acuité 1/30 à la naissance et 1,0 à 12 mois ; monotonie ; bornes d'âge ;
-  saturation > 0 à la naissance ; conversion degrés → pixels et plage d'intensité ; champ de vision ; libellés ; fiches d'étape.
+- **Automatique** (`swift test`, dans `VueBbCore`) : acuité 1/30 à la naissance et 1,0 à 12 mois ; monotonie jusqu'à 12 mois ;
+  bornes 0/36 mois et plateau H7 de 12 à 36 mois ; saturation > 0 à la naissance ; conversion degrés → pixels et plage d'intensité ;
+  champ de vision ; libellés en mois et en années ; fiches d'étape, y compris « Après 12 mois ».
 - **Manuel sur appareil** : checklist §12.
 - **Visuel** : comparer le rendu sur une scène réelle aux planches `docs/reference/` (mêmes âges, ×1 et ×3).
 
-## 12. Points à vérifier sur appareil (I1 — rien n'a été exécuté à ce jour)
+## 12. Points à vérifier sur appareil (I1 / I1.1 — rien n'a été exécuté à ce jour)
 
-Le code de l'itération 1 a été écrit dans un environnement **sans toolchain Apple** : aucune compilation, aucun test, aucun lancement.
-À faire avant de passer I1 à ✅ :
+Le code des itérations 1 et 1.1 a été écrit dans un environnement **sans toolchain Apple** : aucune compilation, aucun test, aucun lancement.
+À faire avant de passer I1 et I1.1 à ✅ :
 
 - [ ] Le projet se génère et **compile** (corriger d'éventuelles erreurs de syntaxe/API) ; `swift test` passe.
+- [ ] **Curseur 0–36 mois** : raccourcis 24/36, libellés « 1 an », « 2 ans », « 3 ans » et passage fluide par demi-mois.
+- [ ] **Après 12 mois** : netteté et couleurs constantes, fiche « Après 12 mois » et limite H7 visibles.
 - [ ] **Orientation** : l'image n'est ni à l'envers ni inversée (caméra arrière). Si elle est à l'envers, passer
       `flipVertically` à `false` dans `MetalPreviewView.swift` (Core Image et Metal n'ont pas la même origine verticale).
 - [ ] Caméra frontale : effet miroir naturel, bascule sans blocage.
@@ -302,6 +322,7 @@ Le code de l'itération 1 a été écrit dans un environnement **sans toolchain 
 |---|---|---|
 | 2026-11-17 | I0 | Lecture de la source, rédaction du README (arbitrages A1–A4, non-simulé N1–N6, hypothèses H1–H6). |
 | 2026-11-17 | I1 | Écriture du MVP (modèle + app). Valeurs du modèle recoupées avec le prototype Python ; **Swift non compilé** (pas de toolchain Apple dans l'environnement). |
+| 2026-12-27 | I1.1 | Extension du curseur de 12 à 36 mois. Ajout de H7 : acuité et saturation constantes après 12 mois faute de source, fiche et écran « À propos » mis à jour. Workflow macOS activé ; **Swift non compilé localement**. |
 
 ---
 

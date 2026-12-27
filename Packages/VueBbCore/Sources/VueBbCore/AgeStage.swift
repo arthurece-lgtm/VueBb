@@ -85,6 +85,13 @@ public enum AgeStages {
                 "Identifie avec précision formes, couleurs et visages familiers.",
                 "Mémoire visuelle : se souvient d'objets ou de personnes hors de son champ de vision."
             ]
+        ),
+        AgeStage(
+            id: "apres-12-mois",
+            title: "Après 12 mois",
+            startMonths: 12.5,
+            lines: [],
+            note: "La source s'arrête à 12 mois. Jusqu'à 36 mois, la netteté et les couleurs restent au niveau de 12 mois : aucune évolution supplémentaire n'est simulée."
         )
     ]
 
