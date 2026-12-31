@@ -8,6 +8,9 @@ struct ContentView: View {
     @State private var ageMonths: Double = 0
     @State private var showOriginal = false
     @State private var showInfo = false
+    /// Défaut visuel simulé ; `nil` = vue de bébé (curseur d'âge).
+    @State private var condition: VisionCondition?
+    @State private var conditionSeverity: Double = VisionCondition.defaultSeverity
     /// Position (dans la vue) du dernier appui de mise au point, pour afficher le carré indicateur.
     @State private var focusPoint: CGPoint?
 
@@ -21,7 +24,9 @@ struct ContentView: View {
                     cameraIsLive: camera.status == .running,
                     ageMonths: ageMonths,
                     intensity: BabyVisionModel.defaultIntensity,
-                    showOriginal: showOriginal
+                    showOriginal: showOriginal,
+                    condition: condition,
+                    conditionSeverity: conditionSeverity
                 )
                 .contentShape(Rectangle())
                 // Appui sur l'image : mise au point à cet endroit.
@@ -45,7 +50,13 @@ struct ContentView: View {
                 topBar
                 statusBanner
                 Spacer()
-                ControlPanel(ageMonths: $ageMonths)
+                if let condition {
+                    ConditionPanel(condition: condition, severity: $conditionSeverity) {
+                        self.condition = nil
+                    }
+                } else {
+                    ControlPanel(ageMonths: $ageMonths)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
@@ -97,13 +108,15 @@ struct ContentView: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            Text(showOriginal ? "Vue d'adulte (original)" : "Vue de bébé")
+            Text(showOriginal ? "Vue d'adulte (original)" : (condition?.title ?? "Vue de bébé"))
                 .font(.footnote.weight(.semibold))
                 .padding(.horizontal, 12)
                 .frame(height: 36)
                 .background(.ultraThinMaterial, in: Capsule())
 
             Spacer()
+
+            visionMenu
 
             circleButton(systemName: "scope", label: "Mise au point automatique") {
                 camera.resetFocus()
@@ -131,6 +144,34 @@ struct ContentView: View {
             }
         }
         .padding(.top, 4)
+    }
+
+    /// Menu de choix : vue de bébé ou défaut visuel (myopie, presbytie, daltonisme…).
+    private var visionMenu: some View {
+        Menu {
+            Button {
+                condition = nil
+            } label: {
+                Label("Vue de bébé", systemImage: condition == nil ? "checkmark" : "figure.and.child.holdinghands")
+            }
+            Divider()
+            ForEach(VisionCondition.allCases) { item in
+                Button {
+                    condition = item
+                } label: {
+                    if condition == item {
+                        Label(item.title, systemImage: "checkmark")
+                    } else {
+                        Text(item.title)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "eyeglasses")
+                .frame(width: 44, height: 44)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .accessibilityLabel("Choisir le type de vision")
     }
 
     private func circleButton(systemName: String, label: String, action: @escaping () -> Void) -> some View {

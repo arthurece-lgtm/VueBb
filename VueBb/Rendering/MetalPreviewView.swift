@@ -12,6 +12,9 @@ struct MetalPreviewView: UIViewRepresentable {
     let intensity: Double
     /// `true` : montre l'image d'origine (comparaison « œil d'adulte »).
     let showOriginal: Bool
+    /// Défaut visuel simulé ; `nil` = vue de bébé (selon l'âge).
+    let condition: VisionCondition?
+    let conditionSeverity: Double
 
     func makeCoordinator() -> Renderer {
         Renderer(frameStore: frameStore)
@@ -34,7 +37,9 @@ struct MetalPreviewView: UIViewRepresentable {
             ageMonths: ageMonths,
             intensity: intensity,
             showOriginal: showOriginal,
-            useDemoScene: !cameraIsLive
+            useDemoScene: !cameraIsLive,
+            condition: condition,
+            conditionSeverity: conditionSeverity
         )
     }
 
@@ -47,6 +52,8 @@ struct MetalPreviewView: UIViewRepresentable {
             var intensity: Double = BabyVisionModel.defaultIntensity
             var showOriginal = false
             var useDemoScene = false
+            var condition: VisionCondition?
+            var conditionSeverity: Double = VisionCondition.defaultSeverity
         }
 
         /// Mis à jour depuis le thread principal (`updateUIView`) et lu dans `draw(in:)`,
@@ -93,6 +100,9 @@ struct MetalPreviewView: UIViewRepresentable {
             let output: CIImage
             if state.showOriginal {
                 output = source
+            } else if let condition = state.condition {
+                let rendering = condition.rendering(severity: state.conditionSeverity)
+                output = ConditionRenderer.apply(to: source, rendering: rendering)
             } else {
                 let parameters = BabyVisionModel.parameters(ageMonths: state.ageMonths)
                 let fieldOfView = (liveImage != nil ? frameStore.shortSideFieldOfView() : nil)

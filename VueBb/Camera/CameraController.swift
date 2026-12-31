@@ -80,7 +80,11 @@ final class CameraController: NSObject, ObservableObject {
             self.session.commitConfiguration()
 
             let applied = self.session.inputs.contains(newInput)
-            if applied { self.updateFieldOfView(device: device) }
+            if applied {
+                self.updateFieldOfView(device: device)
+                // Nouvelle caméra : retour au point par défaut (centre).
+                self.configure(device) { Self.applyAutoFocus(on: device, at: Self.centerPoint) }
+            }
             DispatchQueue.main.async { self.position = applied ? newPosition : self.position }
         }
     }
@@ -100,31 +104,34 @@ final class CameraController: NSObject, ObservableObject {
                 ? CGPoint(x: point.y, y: point.x)
                 : CGPoint(x: point.y, y: 1 - point.x)
 
-            self.configure(device) {
-                if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.autoFocus) {
-                    device.focusPointOfInterest = devicePoint
-                    device.focusMode = .autoFocus
-                }
-                if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.autoExpose) {
-                    device.exposurePointOfInterest = devicePoint
-                    device.exposureMode = .autoExpose
-                }
-            }
+            self.configure(device) { Self.applyAutoFocus(on: device, at: devicePoint) }
         }
     }
 
-    /// Revient à la mise au point automatique continue, au centre de l'image.
+    /// Revient à la mise au point automatique continue, au centre de l'image (point par défaut).
     func resetFocus() {
         sessionQueue.async { [weak self] in
             guard let self, let device = self.session.inputs
                 .compactMap({ ($0 as? AVCaptureDeviceInput)?.device }).first else { return }
-            let center = CGPoint(x: 0.5, y: 0.5)
-            self.configure(device) {
-                if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = center }
-                if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
-                if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = center }
-                if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
-            }
+            self.configure(device) { Self.applyAutoFocus(on: device, at: Self.centerPoint) }
+        }
+    }
+
+    private static let centerPoint = CGPoint(x: 0.5, y: 0.5)
+
+    /// Mise au point et exposition **automatiques en continu** autour de `devicePoint` :
+    /// l'appareil refait la mise au point tout seul si la scène change, en privilégiant ce point.
+    /// À appeler dans `configure(_:_:)` (périphérique verrouillé).
+    private static func applyAutoFocus(on device: AVCaptureDevice, at devicePoint: CGPoint) {
+        if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = devicePoint }
+        if device.isFocusModeSupported(.continuousAutoFocus) {
+            device.focusMode = .continuousAutoFocus
+        } else if device.isFocusModeSupported(.autoFocus) {
+            device.focusMode = .autoFocus
+        }
+        if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = devicePoint }
+        if device.isExposureModeSupported(.continuousAutoExposure) {
+            device.exposureMode = .continuousAutoExposure
         }
     }
 
@@ -174,6 +181,8 @@ final class CameraController: NSObject, ObservableObject {
 
         applyConnectionSettings(position: position)
         updateFieldOfView(device: device)
+        // Par défaut : mise au point automatique continue, centrée.
+        self.configure(device) { Self.applyAutoFocus(on: device, at: Self.centerPoint) }
         isConfigured = true
         return true
     }

@@ -1,4 +1,4 @@
-# VueBb — la vue de bébé sur iPhone
+# Vue de Bébé — Simulateur de vision du nourrisson (iPhone)
 
 Application iPhone qui utilise la caméra pour **simuler en direct ce que voit un bébé**, de la naissance à 12 mois.
 Un curseur d'âge fait évoluer la netteté et l'intensité des couleurs de l'image caméra.
@@ -178,6 +178,7 @@ Ces valeurs sont reproductibles avec `tools/prototype/baby_vision_proto.py` et c
 | **H3** | Flou gaussien dont le σ ramène le contraste à 10 % à la fréquence limite ; l'angle de champ est celui de la caméra | Lien physique simple entre acuité et flou, sans constante arbitraire | Comparer au rendu sur appareil ; ajuster `k` |
 | **H4** | Points de contrôle de saturation : 0 → 0,10 · 1 → 0,20 · 2 → 0,30 · 3 → 0,55 · 4 → 0,70 · 5 → 0,85 · 6 → 0,92 · 12 → 1,00 | Respecte A1/A2/A5 et les jalons des deux sources : nuances de gris à la naissance, rouge/vert à 1 mois, bleu/vert à 3, jaune à 4, beige/rose à 5, toutes les couleurs à 6 | Idem ; I2 raffine par teinte |
 | **H5** | **Intensité ×3 par défaut** (plage ×1 à ×5) | ×1 est exact pour l'angle de champ de la caméra, mais l'écran, regardé à bout de bras, n'occupe que ≈ 11° (7 cm à 35 cm) contre ≈ 38° pour la scène : l'effet paraît donc ≈ 3 à 4× plus discret qu'il ne le serait pour le bébé | Régler après tests sur appareil |
+| **H7** | Paramètres des défauts visuels (§6.5) | Illustration pédagogique, aucune source ni mesure | À valider visuellement ; ne jamais présenter comme médical |
 | **H6** | **Pas de baisse de contraste globale** | La source dit que les contrastes sont perçus ; le flou réduit déjà les détails fins | Ne l'ajouter que si une source le justifie (N5) |
 
 Planches de référence du prototype (scène synthétique ; naissance → 12 mois) :
@@ -186,6 +187,22 @@ Planches de référence du prototype (scène synthétique ; naissance → 12 moi
 - Intensité ×3 (défaut) : `docs/reference/proto_intensity_x3.png`
 
 ![Référence ×3](docs/reference/proto_intensity_x3.png)
+
+### 6.5 Défauts visuels (menu) — hypothèse **H7**
+
+Les défauts visuels ne viennent **pas** des sources de §3 : ce sont des effets **illustratifs**, sans valeur médicale (code : `VisionCondition.swift`
+pour les paramètres, `ConditionRenderer.swift` pour les filtres). La sévérité va de 0 (aucun effet) à 1.
+
+| Défaut | Rendu | Limite |
+|---|---|---|
+| Myopie, hypermétropie, presbytie | Flou gaussien uniforme (σ = 1,2 % / 0,6 % / 0,8 % du côté court × sévérité) | L'app ne connaît pas la distance des objets : pas de netteté « de près » ou « de loin » |
+| Astigmatisme | Flou directionnel à 45° | Axe fixe |
+| Daltonisme (3 types) | Matrices de dichromatie de Machado et al. (2009), interpolées avec l'identité selon la sévérité | Appliquées sur les valeurs de l'image (sans linéarisation) |
+| Cataracte | Léger flou + contraste réduit + jaunissement + voile clair | — |
+| DMLA | Tache centrale floue et sombre | — |
+| Glaucome | Vision « en tunnel » (champ conservé 80 % → 20 % du côté court) | — |
+
+Ces valeurs sont des choix d'ingénierie à ajuster visuellement sur appareil. Le mode « défaut visuel » remplace la vue de bébé (pas de cumul avec l'âge).
 
 ---
 
@@ -202,7 +219,8 @@ Planches de référence du prototype (scène synthétique ; naissance → 12 moi
 | F5 | Fiche d'étape reprenant **uniquement** le texte des sources (`AgeStages`), avec mention explicite des mois sans description | S |
 | F6 | Comparaison : maintenir le bouton œil pour voir l'image d'origine | — |
 | F7 | ~~Réglage de l'intensité du flou~~ **retiré** : intensité fixe ×3 (`BabyVisionModel.defaultIntensity`) | H5 |
-| F11 | Mise au point : appui sur l'image (point + exposition) et bouton « scope » (retour en automatique continu) | — |
+| F12 | Menu « type de vision » (icône lunettes) : vue de bébé ou défaut visuel — myopie, hypermétropie, presbytie, astigmatisme, daltonisme (protanopie, deutéranopie, tritanopie), cataracte, DMLA, glaucome — avec curseur de sévérité (§6.5) | H7 |
+| F11 | Mise au point **automatique continue**, centrée par défaut ; un appui sur l'image déplace le point de référence ; bouton « scope » = retour au centre | — |
 | F8 | Indicateurs affichés : netteté (% de l'adulte + équivalent Snellen) et intensité des couleurs (%) | — |
 | F9 | Repli sans caméra (simulateur, autorisation refusée) : image de démonstration + bandeau ; bouton « Réglages » si refus | — |
 | F10 | Écran « À propos » : méthode, source (lien), limites (non médical), confidentialité | A4 |
@@ -329,6 +347,7 @@ Le code de l'itération 1 a été écrit dans un environnement **sans toolchain 
 | 2026-11-17 | I0 | Lecture de la source, rédaction du README (arbitrages A1–A4, non-simulé N1–N6, hypothèses H1–H6). |
 | 2026-11-17 | I1 | Écriture du MVP (modèle + app). Valeurs du modèle recoupées avec le prototype Python ; **Swift non compilé** (pas de toolchain Apple dans l'environnement). |
 | 2026-12-31 | I1 (correctifs) | Image à l'endroit (`flipVertically = false`) ; curseur d'intensité retiré (×3 fixe) ; mise au point manuelle (F11) ; flou nul à 12 mois (flou adulte retranché) ; **source 2** intégrée (§3.3, A2/A5, N1/N2, H4 : saturation 0,10 à la naissance, jalons 1/3/4/5 mois ; fiches d'étape enrichies). Compilé dans Xcode ; `swift test` vert ; **non validé sur iPhone**. |
+| 2026-12-31 | I1 (ajout) | Mise au point automatique continue (centre par défaut, point tapé) ; menu des défauts visuels (F12, §6.5, H7) avec tests `VisionConditionTests`. **Non validé sur iPhone.** |
 
 ---
 
