@@ -17,10 +17,10 @@ nouveau-né,nourrisson,vision,caméra,acuité,daltonisme,myopie,cataracte,glauco
 ## Description (4000 max)
 Que voit un bébé quand il vous regarde ? Vue de Bébé vous le fait ressentir, en direct, avec la caméra de votre iPhone.
 
-Faites glisser le curseur d'âge de la naissance à 12 mois : l'image de la caméra devient floue et presque grise pour un nouveau-né, puis gagne en netteté et en couleurs au fil des mois.
+Faites glisser le curseur d'âge de la naissance à 3 ans : l'image de la caméra devient floue et presque grise pour un nouveau-né, puis gagne en netteté et en couleurs au fil des 12 premiers mois, avant de rester stable (les sources consultées s'arrêtent à 12 mois).
 
 SIMULATION EN TEMPS RÉEL
-• Un curseur d'âge de 0 à 12 mois, avec des raccourcis 0, 1, 2, 3, 4, 6, 9 et 12 mois
+• Un curseur d'âge de 0 à 36 mois, avec des raccourcis 0, 1, 2, 3, 4, 6, 9 mois, 1 an, 2 ans et 3 ans
 • Deux effets qui évoluent avec l'âge : la netteté (flou) et l'intensité des couleurs
 • Caméra arrière ou frontale, mise au point automatique, appui sur l'image pour choisir le point de référence
 • Maintenez le bouton « œil » pour comparer avec la vue d'adulte

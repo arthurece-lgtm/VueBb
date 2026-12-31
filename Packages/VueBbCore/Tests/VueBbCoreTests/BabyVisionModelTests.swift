@@ -27,26 +27,45 @@ struct BabyVisionModelTests {
         #expect(abs(BabyVisionModel.acuity(ageMonths: 6) - 0.18257418583505536) < 1e-9)
     }
 
-    @Test("Acuité et saturation monotones croissantes")
-    func acuityAndSaturationAreMonotonic() {
+    @Test("Acuité et saturation croissantes jusqu'à 12 mois, puis constantes")
+    func acuityAndSaturationEvolveThroughTwelveMonthsThenRemainConstant() {
         var previousAcuity = -Double.infinity
         var previousSaturation = -Double.infinity
-        for age in stride(from: 0.0, through: 12.0, by: 0.25) {
+        for age in stride(from: 0.0, through: 36.0, by: 0.25) {
             let acuity = BabyVisionModel.acuity(ageMonths: age)
             let saturation = BabyVisionModel.saturation(ageMonths: age)
-            #expect(acuity > previousAcuity)
-            #expect(saturation >= previousSaturation)
+            if age <= BabyVisionModel.sourceMaxAgeMonths {
+                #expect(acuity > previousAcuity, "acuité non croissante à \(age) mois")
+                #expect(saturation >= previousSaturation, "saturation décroissante à \(age) mois")
+            } else {
+                #expect(abs(acuity - previousAcuity) < 1e-12, "acuité modifiée après 12 mois (\(age))")
+                #expect(abs(saturation - previousSaturation) < 1e-12, "saturation modifiée après 12 mois (\(age))")
+            }
             previousAcuity = acuity
             previousSaturation = saturation
         }
     }
 
-    @Test("Âge borné entre 0 et 12 mois")
+    @Test("Âge borné entre 0 et 36 mois")
     func ageIsClamped() {
         #expect(BabyVisionModel.acuity(ageMonths: -5) == BabyVisionModel.acuity(ageMonths: 0))
-        #expect(BabyVisionModel.acuity(ageMonths: 99) == BabyVisionModel.acuity(ageMonths: 12))
+        #expect(BabyVisionModel.acuity(ageMonths: 99) == BabyVisionModel.acuity(ageMonths: 36))
         #expect(BabyVisionModel.saturation(ageMonths: -5) == BabyVisionModel.saturation(ageMonths: 0))
-        #expect(BabyVisionModel.saturation(ageMonths: 99) == BabyVisionModel.saturation(ageMonths: 12))
+        #expect(BabyVisionModel.saturation(ageMonths: 99) == BabyVisionModel.saturation(ageMonths: 36))
+        #expect(BabyVisionModel.parameters(ageMonths: -5).ageMonths == 0)
+        #expect(BabyVisionModel.parameters(ageMonths: 99).ageMonths == 36)
+    }
+
+    @Test("Les paramètres restent au niveau de 12 mois jusqu'à 3 ans")
+    func parametersStayAtTwelveMonthLevelThroughThreeYears() {
+        let atTwelveMonths = BabyVisionModel.parameters(ageMonths: 12)
+        for age in [12.0, 18.0, 24.0, 36.0] {
+            let parameters = BabyVisionModel.parameters(ageMonths: age)
+            #expect(parameters.ageMonths == age)
+            #expect(abs(parameters.acuity - atTwelveMonths.acuity) < 1e-12)
+            #expect(abs(parameters.saturation - atTwelveMonths.saturation) < 1e-12)
+            #expect(parameters.snellenLabel == "20/20")
+        }
     }
 
     // MARK: - Saturation
@@ -57,6 +76,8 @@ struct BabyVisionModelTests {
         #expect(abs(BabyVisionModel.saturation(ageMonths: 3) - 0.55) < 1e-12)
         #expect(abs(BabyVisionModel.saturation(ageMonths: 6) - 0.92) < 1e-12)
         #expect(abs(BabyVisionModel.saturation(ageMonths: 12) - 1.00) < 1e-12)
+        #expect(abs(BabyVisionModel.saturation(ageMonths: 24) - 1.00) < 1e-12)
+        #expect(abs(BabyVisionModel.saturation(ageMonths: 36) - 1.00) < 1e-12)
         #expect(abs(BabyVisionModel.saturation(ageMonths: 0.5) - 0.15) < 1e-12)
         #expect(abs(BabyVisionModel.saturation(ageMonths: 5) - 0.85) < 1e-12)
         #expect(abs(BabyVisionModel.saturation(ageMonths: 9) - 0.96) < 1e-12)
@@ -92,11 +113,21 @@ struct BabyVisionModelTests {
         #expect(abs(x1 - 6.26) < 0.05)
     }
 
-    @Test("Pas de flou supplémentaire à 12 mois")
-    func noExtraBlurAtTwelveMonths() {
-        let parameters = BabyVisionModel.parameters(ageMonths: 12)
-        let sigma = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: 20, intensity: 5)
-        #expect(abs(sigma) < 1e-9)
+    @Test("Pas de flou supplémentaire à partir de 12 mois")
+    func noExtraBlurFromTwelveMonths() {
+        for age in [12.0, 24.0, 36.0] {
+            let parameters = BabyVisionModel.parameters(ageMonths: age)
+            let sigma = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: 20, intensity: 5)
+            #expect(abs(sigma) < 1e-9, "flou résiduel à \(age) mois")
+        }
+    }
+
+    @Test("Le flou reste constant après 12 mois")
+    func blurRemainsConstantAfterTwelveMonths() {
+        let atTwelveMonths = BabyVisionModel.parameters(ageMonths: 12).blurSigmaDegrees
+        for age in [12.5, 18.0, 24.0, 36.0] {
+            #expect(abs(BabyVisionModel.parameters(ageMonths: age).blurSigmaDegrees - atTwelveMonths) < 1e-12)
+        }
     }
 
     @Test("Intensité du flou bornée")
@@ -144,8 +175,13 @@ struct BabyVisionModelTests {
         #expect(BabyVisionModel.ageLabel(ageMonths: 3.5) == "3,5 mois")
         #expect(BabyVisionModel.ageLabel(ageMonths: 3.74) == "3,5 mois")
         #expect(BabyVisionModel.ageLabel(ageMonths: 3.76) == "4 mois")
-        #expect(BabyVisionModel.ageLabel(ageMonths: 12) == "12 mois")
-        #expect(BabyVisionModel.ageLabel(ageMonths: 20) == "12 mois")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 12) == "1 an")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 18) == "1 an et 6 mois")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 20) == "1 an et 8 mois")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 24) == "2 ans")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 30) == "2 ans et 6 mois")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 36) == "3 ans")
+        #expect(BabyVisionModel.ageLabel(ageMonths: 99) == "3 ans")
     }
 
     // MARK: - Étapes
@@ -164,7 +200,10 @@ struct BabyVisionModelTests {
         #expect(AgeStages.stage(forAgeMonths: 9.5).id == "6-9-mois")
         #expect(AgeStages.stage(forAgeMonths: 10).id == "10-12-mois")
         #expect(AgeStages.stage(forAgeMonths: 12).id == "10-12-mois")
-        #expect(AgeStages.stage(forAgeMonths: 50).id == "10-12-mois")
+        #expect(AgeStages.stage(forAgeMonths: 12.5).id == "apres-12-mois")
+        #expect(AgeStages.stage(forAgeMonths: 24).id == "apres-12-mois")
+        #expect(AgeStages.stage(forAgeMonths: 36).id == "apres-12-mois")
+        #expect(AgeStages.stage(forAgeMonths: 50).id == "apres-12-mois")
     }
 
     @Test("Étapes ordonnées et uniques")
@@ -173,6 +212,9 @@ struct BabyVisionModelTests {
         #expect(starts == starts.sorted())
         #expect(Set(AgeStages.all.map(\.id)).count == AgeStages.all.count)
         #expect(starts.first == 0)
-        #expect(AgeStages.all.allSatisfy { !$0.lines.isEmpty })
+        #expect(AgeStages.all.allSatisfy { !$0.lines.isEmpty || $0.note != nil })
+        #expect(AgeStages.all.last?.startMonths == 12.5)
+        #expect(AgeStages.all.last?.lines.isEmpty == true)
+        #expect(AgeStages.all.last?.note != nil)
     }
 }

@@ -6,7 +6,8 @@ struct ControlPanel: View {
     @Binding var ageMonths: Double
     @State private var isExpanded = true
 
-    private let shortcuts: [Double] = [0, 1, 2, 3, 4, 6, 9, 12]
+    private let shortcuts: [Double] = [0, 1, 2, 3, 4, 6, 9, 12, 24, 36]
+    private let shortcutColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 5)
 
     var body: some View {
         let parameters = BabyVisionModel.parameters(ageMonths: ageMonths)
@@ -50,13 +51,13 @@ struct ControlPanel: View {
     // MARK: - Sous-vues
 
     private var shortcutRow: some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: shortcutColumns, spacing: 6) {
             ForEach(shortcuts, id: \.self) { months in
                 let isSelected = abs(ageMonths - months) < 0.01
                 Button {
                     ageMonths = months
                 } label: {
-                    Text("\(Int(months))")
+                    Text(shortcutLabel(for: months))
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background(isSelected ? Color.accentColor : Color.white.opacity(0.15), in: Capsule())
@@ -64,6 +65,15 @@ struct ControlPanel: View {
                 }
                 .accessibilityLabel(BabyVisionModel.ageLabel(ageMonths: months))
             }
+        }
+    }
+
+    private func shortcutLabel(for months: Double) -> String {
+        switch months {
+        case 12: return "1 an"
+        case 24: return "2 ans"
+        case 36: return "3 ans"
+        default: return "\(Int(months))"
         }
     }
 
