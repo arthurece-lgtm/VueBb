@@ -59,10 +59,10 @@ struct MetalPreviewView: UIViewRepresentable {
         private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         private let frameStore: FrameStore
 
-        /// Core Image a son origine en bas à gauche, Metal en haut à gauche : on retourne l'image
-        /// verticalement avant de l'écrire dans la texture. Si l'image apparaît à l'envers sur
-        /// appareil, passer cette constante à `false` (voir README, « Points à vérifier »).
-        private static let flipVertically = true
+        /// `CIContext.render(_:to:)` sur une texture Metal gère déjà la différence d'origine
+        /// (Core Image en bas à gauche, Metal en haut à gauche) : aucun retournement manuel
+        /// n'est nécessaire, sinon l'image apparaît à l'envers.
+        private static let flipVertically = false
 
         init(frameStore: FrameStore) {
             self.frameStore = frameStore

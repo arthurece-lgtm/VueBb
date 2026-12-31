@@ -80,10 +80,11 @@ public enum BabyVisionModel {
     public static let defaultIntensity: Double = 3.0
 
     /// Points de contrôle de la saturation (mois → saturation), interpolés linéairement. (H)
-    /// Contraintes issues de la source : jamais 0 à la naissance (« pas en noir et blanc »),
-    /// couleurs primaires dès 2–3 mois, plus précises à 4 mois, toutes les couleurs de base à 6 mois.
+    /// Contraintes issues des sources : quasi gris à la naissance mais jamais 0 (source 1 : « pas en noir et
+    /// blanc » ; source 2 : « nuances de gris »), rouge/vert de près à 1 mois, bleu/vert à 3 mois, jaune à 4 mois,
+    /// couleurs intermédiaires (beige, rose) à 5 mois, toutes les couleurs de base à 6 mois, adulte à 1 an.
     static let saturationKeyframes: [(months: Double, value: Double)] = [
-        (0, 0.20), (1, 0.30), (2, 0.45), (3, 0.60), (4, 0.75), (6, 0.90), (12, 1.00)
+        (0, 0.10), (1, 0.20), (2, 0.30), (3, 0.55), (4, 0.70), (5, 0.85), (6, 0.92), (12, 1.00)
     ]
 
     // MARK: - Fonctions du modèle
@@ -141,14 +142,21 @@ public enum BabyVisionModel {
         imageShortSidePixels / shortSideFieldOfViewDegrees
     }
 
-    /// σ du flou gaussien à appliquer sur l'image, en pixels.
+    /// σ (en degrés) du flou d'un adulte à 20/20. L'image de la caméra est déjà « vue d'adulte » :
+    /// on ne retire donc que le flou *supplémentaire* du bébé, ce qui donne 0 à 12 mois.
+    public static var adultBlurSigmaDegrees: Double {
+        contrastAttenuationFactor / adultCutoffCyclesPerDegree
+    }
+
+    /// σ du flou gaussien à appliquer sur l'image, en pixels (0 quand l'acuité est celle d'un adulte).
     public static func blurSigmaPixels(
         parameters: BabyVisionParameters,
         pixelsPerDegree: Double,
         intensity: Double
     ) -> Double {
         let gain = min(max(intensity, intensityRange.lowerBound), intensityRange.upperBound)
-        return parameters.blurSigmaDegrees * pixelsPerDegree * gain
+        let extraSigmaDegrees = max(parameters.blurSigmaDegrees - adultBlurSigmaDegrees, 0)
+        return extraSigmaDegrees * pixelsPerDegree * gain
     }
 
     // MARK: - Libellés

@@ -18,7 +18,7 @@ ACUITY_BIRTH = 1 / 30          # S : « environ 1/30e de celle d'un adulte »
 ACUITY_12M = 1.0               # H : « se rapproche de celle d'un adulte »
 ADULT_CPD = 30.0               # 20/20 = 30 cycles par degré
 K = math.sqrt(math.log(10) / (2 * math.pi ** 2))   # H : σ = K / f_c  (≈ 0,3415)
-SAT_KEYS = [(0, 0.20), (1, 0.30), (2, 0.45), (3, 0.60), (4, 0.75), (6, 0.90), (12, 1.0)]  # H
+SAT_KEYS = [(0, 0.10), (1, 0.20), (2, 0.30), (3, 0.55), (4, 0.70), (5, 0.85), (6, 0.92), (12, 1.0)]  # H
 
 
 def acuity(months):

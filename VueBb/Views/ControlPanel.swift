@@ -1,10 +1,9 @@
 import SwiftUI
 import VueBbCore
 
-/// Panneau du bas : curseur d'âge, repères rapides, indicateurs, fiche d'étape et intensité.
+/// Panneau du bas : curseur d'âge, repères rapides, indicateurs, et fiche d'étape.
 struct ControlPanel: View {
     @Binding var ageMonths: Double
-    @Binding var intensity: Double
     @State private var isExpanded = true
 
     private let shortcuts: [Double] = [0, 1, 2, 3, 4, 6, 9, 12]
@@ -42,7 +41,6 @@ struct ControlPanel: View {
 
             if isExpanded {
                 stageDetails(stage)
-                intensityControl
             }
         }
         .padding(16)
@@ -94,18 +92,4 @@ struct ControlPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var intensityControl: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Intensité du flou : ×\(intensityLabel)").font(.caption).foregroundColor(.secondary)
-            Slider(value: $intensity, in: BabyVisionModel.intensityRange, step: 0.5)
-                .accessibilityLabel("Intensité du flou")
-                .accessibilityValue("×\(intensityLabel)")
-        }
-    }
-
-    /// Le curseur avance par demi-pas : « 3 » ou « 3,5 ».
-    private var intensityLabel: String {
-        let whole = Int(intensity.rounded(.down))
-        return intensity == intensity.rounded(.down) ? "\(whole)" : "\(whole),5"
-    }
 }

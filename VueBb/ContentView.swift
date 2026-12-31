@@ -6,28 +6,46 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var ageMonths: Double = 0
-    @State private var intensity: Double = BabyVisionModel.defaultIntensity
     @State private var showOriginal = false
     @State private var showInfo = false
+    /// Position (dans la vue) du dernier appui de mise au point, pour afficher le carré indicateur.
+    @State private var focusPoint: CGPoint?
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            MetalPreviewView(
-                frameStore: camera.frameStore,
-                cameraIsLive: camera.status == .running,
-                ageMonths: ageMonths,
-                intensity: intensity,
-                showOriginal: showOriginal
-            )
+            GeometryReader { proxy in
+                MetalPreviewView(
+                    frameStore: camera.frameStore,
+                    cameraIsLive: camera.status == .running,
+                    ageMonths: ageMonths,
+                    intensity: BabyVisionModel.defaultIntensity,
+                    showOriginal: showOriginal
+                )
+                .contentShape(Rectangle())
+                // Appui sur l'image : mise au point à cet endroit.
+                .onTapGesture { location in
+                    focus(at: location, viewSize: proxy.size)
+                }
+                .overlay {
+                    if let focusPoint {
+                        Rectangle()
+                            .stroke(Color.yellow, lineWidth: 2)
+                            .frame(width: 80, height: 80)
+                            .position(focusPoint)
+                            .allowsHitTesting(false)
+                            .transition(.opacity)
+                    }
+                }
+            }
             .ignoresSafeArea()
 
             VStack(spacing: 12) {
                 topBar
                 statusBanner
                 Spacer()
-                ControlPanel(ageMonths: $ageMonths, intensity: $intensity)
+                ControlPanel(ageMonths: $ageMonths)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
@@ -49,6 +67,32 @@ struct ContentView: View {
         .sheet(isPresented: $showInfo) { InfoSheet() }
     }
 
+    // MARK: - Mise au point
+
+    /// Convertit un appui dans la vue (image remplie en « aspect fill ») en point normalisé de l'image portrait.
+    private func focus(at location: CGPoint, viewSize: CGSize) {
+        guard camera.status == .running, viewSize.width > 0, viewSize.height > 0 else { return }
+        let imageSize = CGSize(width: 720, height: 1280)  // format fixe de CameraController
+        let scale = max(viewSize.width / imageSize.width, viewSize.height / imageSize.height)
+        let x = ((location.x - viewSize.width / 2) / scale + imageSize.width / 2) / imageSize.width
+        let y = ((location.y - viewSize.height / 2) / scale + imageSize.height / 2) / imageSize.height
+        camera.focus(atPortraitPoint: CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
+        showFocusIndicator(at: location)
+    }
+
+    /// Affiche brièvement le carré de mise au point (au centre si `location` est nil).
+    private func showFocusIndicator(at location: CGPoint?) {
+        let screen = UIScreen.main.bounds
+        let point = location ?? CGPoint(x: screen.midX, y: screen.midY)
+        withAnimation(.easeOut(duration: 0.15)) { focusPoint = point }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            withAnimation(.easeIn(duration: 0.3)) {
+                if focusPoint == point { focusPoint = nil }
+            }
+        }
+    }
+
     // MARK: - Barre du haut
 
     private var topBar: some View {
@@ -60,6 +104,12 @@ struct ContentView: View {
                 .background(.ultraThinMaterial, in: Capsule())
 
             Spacer()
+
+            circleButton(systemName: "scope", label: "Mise au point automatique") {
+                camera.resetFocus()
+                showFocusIndicator(at: nil)
+            }
+            .disabled(camera.status != .running)
 
             circleButton(systemName: "arrow.triangle.2.circlepath.camera", label: "Changer de caméra") {
                 camera.switchCamera()

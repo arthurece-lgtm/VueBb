@@ -85,6 +85,59 @@ final class CameraController: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Mise au point
+
+    /// Met au point (et règle l'exposition) sur un point de l'image portrait affichée.
+    /// - Parameter point: coordonnées normalisées (0…1) dans l'image portrait, origine en haut à gauche.
+    func focus(atPortraitPoint point: CGPoint) {
+        sessionQueue.async { [weak self] in
+            guard let self, let device = self.session.inputs
+                .compactMap({ ($0 as? AVCaptureDeviceInput)?.device }).first else { return }
+
+            // Image portrait → repère du capteur (paysage, non tourné), où (0,0) est en haut à gauche.
+            // Caméra frontale : l'image est en miroir, donc l'axe horizontal est inversé.
+            let devicePoint = device.position == .front
+                ? CGPoint(x: point.y, y: point.x)
+                : CGPoint(x: point.y, y: 1 - point.x)
+
+            self.configure(device) {
+                if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.autoFocus) {
+                    device.focusPointOfInterest = devicePoint
+                    device.focusMode = .autoFocus
+                }
+                if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.autoExpose) {
+                    device.exposurePointOfInterest = devicePoint
+                    device.exposureMode = .autoExpose
+                }
+            }
+        }
+    }
+
+    /// Revient à la mise au point automatique continue, au centre de l'image.
+    func resetFocus() {
+        sessionQueue.async { [weak self] in
+            guard let self, let device = self.session.inputs
+                .compactMap({ ($0 as? AVCaptureDeviceInput)?.device }).first else { return }
+            let center = CGPoint(x: 0.5, y: 0.5)
+            self.configure(device) {
+                if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = center }
+                if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+                if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = center }
+                if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+            }
+        }
+    }
+
+    private func configure(_ device: AVCaptureDevice, _ changes: () -> Void) {
+        do {
+            try device.lockForConfiguration()
+            changes()
+            device.unlockForConfiguration()
+        } catch {
+            // Verrouillage impossible : on garde le réglage actuel.
+        }
+    }
+
     // MARK: - Configuration (sur sessionQueue)
 
     private func startSession() {

@@ -46,13 +46,13 @@ final class BabyVisionModelTests: XCTestCase {
     // MARK: - Saturation
 
     func testSaturationKeyframesAndInterpolation() {
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 0), 0.20, accuracy: 1e-12)
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 3), 0.60, accuracy: 1e-12)
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 6), 0.90, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 0), 0.10, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 3), 0.55, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 6), 0.92, accuracy: 1e-12)
         XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 12), 1.00, accuracy: 1e-12)
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 0.5), 0.25, accuracy: 1e-12)
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 5), 0.825, accuracy: 1e-12)
-        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 9), 0.95, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 0.5), 0.15, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 5), 0.85, accuracy: 1e-12)
+        XCTAssertEqual(BabyVisionModel.saturation(ageMonths: 9), 0.96, accuracy: 1e-12)
     }
 
     func testNewbornIsNeverBlackAndWhite() {
@@ -75,18 +75,26 @@ final class BabyVisionModelTests: XCTestCase {
 
         let x1 = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: pixelsPerDegree, intensity: 1)
         let x3 = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: pixelsPerDegree, intensity: 3)
-        XCTAssertEqual(x1, parameters.blurSigmaDegrees * pixelsPerDegree, accuracy: 1e-9)
+        let extra = parameters.blurSigmaDegrees - BabyVisionModel.adultBlurSigmaDegrees
+        XCTAssertEqual(x1, extra * pixelsPerDegree, accuracy: 1e-9)
         XCTAssertEqual(x3, 3 * x1, accuracy: 1e-9)
-        // Ordre de grandeur de référence (prototype Python) : ≈ 6,5 px à ×1.
-        XCTAssertEqual(x1, 6.47, accuracy: 0.05)
+        // Ordre de grandeur de référence (prototype Python) : ≈ 6,3 px à ×1 (flou adulte retranché).
+        XCTAssertEqual(x1, 6.26, accuracy: 0.05)
+    }
+
+    func testNoExtraBlurAtTwelveMonths() {
+        let parameters = BabyVisionModel.parameters(ageMonths: 12)
+        let sigma = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: 20, intensity: 5)
+        XCTAssertEqual(sigma, 0, accuracy: 1e-9)
     }
 
     func testBlurSigmaPixelsClampsIntensity() {
         let parameters = BabyVisionModel.parameters(ageMonths: 0)
         let low = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: 10, intensity: -3)
         let high = BabyVisionModel.blurSigmaPixels(parameters: parameters, pixelsPerDegree: 10, intensity: 99)
-        XCTAssertEqual(low, parameters.blurSigmaDegrees * 10 * BabyVisionModel.intensityRange.lowerBound, accuracy: 1e-9)
-        XCTAssertEqual(high, parameters.blurSigmaDegrees * 10 * BabyVisionModel.intensityRange.upperBound, accuracy: 1e-9)
+        let extra = parameters.blurSigmaDegrees - BabyVisionModel.adultBlurSigmaDegrees
+        XCTAssertEqual(low, extra * 10 * BabyVisionModel.intensityRange.lowerBound, accuracy: 1e-9)
+        XCTAssertEqual(high, extra * 10 * BabyVisionModel.intensityRange.upperBound, accuracy: 1e-9)
     }
 
     func testBlurDecreasesWithAge() {
