@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
 
 packages:
@@ -31,9 +31,9 @@ targets:
     info:
       path: VueBb/Info.plist
       properties:
-        CFBundleDisplayName: VueBb
+        CFBundleDisplayName: Vue de Bébé
         NSCameraUsageDescription: >-
-          VueBb utilise la caméra pour simuler en direct ce que voit un bébé.
+          Vue de Bébé utilise la caméra pour simuler en direct ce que voit un bébé.
           Les images sont traitées sur l'appareil, ni enregistrées ni envoyées.
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:

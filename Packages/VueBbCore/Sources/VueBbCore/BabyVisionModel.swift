@@ -5,8 +5,8 @@ import Foundation
 /// Toutes les valeurs numériques de ce modèle sont documentées dans le README
 /// (§ « Modèle de simulation ») avec leur statut : **S** (issue de la source)
 /// ou **H** (hypothèse d'ingénierie, à valider).
-public struct BabyVisionParameters: Equatable {
-    /// Âge simulé, en mois (0 = naissance, 12 = un an).
+public struct BabyVisionParameters: Equatable, Sendable {
+    /// Âge simulé, en mois (0 = naissance, 36 = trois ans).
     public let ageMonths: Double
     /// Acuité décimale. 1,0 = adulte (20/20). 1/30 à la naissance (S).
     public let acuity: Double
@@ -48,13 +48,14 @@ public struct BabyVisionParameters: Equatable {
     }
 }
 
-/// Modèle de vision du nourrisson, de la naissance à 12 mois.
+/// Modèle de vision du nourrisson, de la naissance à 36 mois, avec effets constants après 12 mois.
 public enum BabyVisionModel {
 
     // MARK: - Constantes du modèle
 
     public static let minAgeMonths: Double = 0
-    public static let maxAgeMonths: Double = 12
+    public static let maxAgeMonths: Double = 36
+    public static let sourceMaxAgeMonths: Double = 12
 
     /// Acuité à la naissance : « environ 1/30e de celle d'un adulte ». (S)
     public static let birthAcuity: Double = 1.0 / 30.0
@@ -80,10 +81,11 @@ public enum BabyVisionModel {
     public static let defaultIntensity: Double = 3.0
 
     /// Points de contrôle de la saturation (mois → saturation), interpolés linéairement. (H)
-    /// Contraintes issues de la source : jamais 0 à la naissance (« pas en noir et blanc »),
-    /// couleurs primaires dès 2–3 mois, plus précises à 4 mois, toutes les couleurs de base à 6 mois.
+    /// Contraintes issues des sources : quasi gris à la naissance mais jamais 0 (source 1 : « pas en noir et
+    /// blanc » ; source 2 : « nuances de gris »), rouge/vert de près à 1 mois, bleu/vert à 3 mois, jaune à 4 mois,
+    /// couleurs intermédiaires (beige, rose) à 5 mois, toutes les couleurs de base à 6 mois, adulte à 1 an.
     static let saturationKeyframes: [(months: Double, value: Double)] = [
-        (0, 0.20), (1, 0.30), (2, 0.45), (3, 0.60), (4, 0.75), (6, 0.90), (12, 1.00)
+        (0, 0.10), (1, 0.20), (2, 0.30), (3, 0.55), (4, 0.70), (5, 0.85), (6, 0.92), (12, 1.00)
     ]
 
     // MARK: - Fonctions du modèle
@@ -92,15 +94,16 @@ public enum BabyVisionModel {
         min(max(ageMonths, minAgeMonths), maxAgeMonths)
     }
 
-    /// Acuité décimale à l'âge donné : interpolation géométrique entre 1/30 (0 mois) et 1,0 (12 mois). (H)
+    /// Acuité décimale : interpolation géométrique jusqu'à 12 mois, puis valeur constante. (H)
     public static func acuity(ageMonths: Double) -> Double {
-        let t = clampedAge(ageMonths) / maxAgeMonths
+        let age = min(max(ageMonths, minAgeMonths), sourceMaxAgeMonths)
+        let t = age / sourceMaxAgeMonths
         return birthAcuity * pow(matureAcuity / birthAcuity, t)
     }
 
     /// Saturation relative à l'âge donné (interpolation linéaire entre points de contrôle). (H)
     public static func saturation(ageMonths: Double) -> Double {
-        let age = clampedAge(ageMonths)
+        let age = min(max(ageMonths, minAgeMonths), sourceMaxAgeMonths)
         let keys = saturationKeyframes
         for index in 1..<keys.count where age <= keys[index].months {
             let low = keys[index - 1]
@@ -141,23 +144,39 @@ public enum BabyVisionModel {
         imageShortSidePixels / shortSideFieldOfViewDegrees
     }
 
-    /// σ du flou gaussien à appliquer sur l'image, en pixels.
+    /// σ (en degrés) du flou d'un adulte à 20/20. L'image de la caméra est déjà « vue d'adulte » :
+    /// on ne retire donc que le flou *supplémentaire* du bébé, ce qui donne 0 à 12 mois.
+    public static var adultBlurSigmaDegrees: Double {
+        contrastAttenuationFactor / adultCutoffCyclesPerDegree
+    }
+
+    /// σ du flou gaussien à appliquer sur l'image, en pixels (0 quand l'acuité est celle d'un adulte).
     public static func blurSigmaPixels(
         parameters: BabyVisionParameters,
         pixelsPerDegree: Double,
         intensity: Double
     ) -> Double {
         let gain = min(max(intensity, intensityRange.lowerBound), intensityRange.upperBound)
-        return parameters.blurSigmaDegrees * pixelsPerDegree * gain
+        let extraSigmaDegrees = max(parameters.blurSigmaDegrees - adultBlurSigmaDegrees, 0)
+        return extraSigmaDegrees * pixelsPerDegree * gain
     }
 
     // MARK: - Libellés
 
-    /// « Naissance », « 3 mois », « 4,5 mois » (arrondi au demi-mois).
+    /// « Naissance », « 4,5 mois », « 1 an et 6 mois », « 3 ans » (arrondi au demi-mois).
     public static func ageLabel(ageMonths: Double) -> String {
         let age = clampedAge(ageMonths)
         if age < 0.25 { return "Naissance" }
         let rounded = (age * 2).rounded() / 2
+        if rounded >= sourceMaxAgeMonths {
+            let years = Int(rounded / 12)
+            let remainingMonths = rounded - Double(years * 12)
+            let yearLabel = years == 1 ? "1 an" : "\(years) ans"
+            guard remainingMonths > 0 else { return yearLabel }
+            let wholeMonths = Int(remainingMonths.rounded(.down))
+            let fraction = remainingMonths == remainingMonths.rounded(.down) ? "" : ",5"
+            return "\(yearLabel) et \(wholeMonths)\(fraction) mois"
+        }
         let whole = Int(rounded.rounded(.down))
         return rounded == rounded.rounded(.down) ? "\(whole) mois" : "\(whole),5 mois"
     }

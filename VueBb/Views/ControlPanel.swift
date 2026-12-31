@@ -1,13 +1,13 @@
 import SwiftUI
 import VueBbCore
 
-/// Panneau du bas : curseur d'âge, repères rapides, indicateurs, fiche d'étape et intensité.
+/// Panneau du bas : curseur d'âge, repères rapides, indicateurs, et fiche d'étape.
 struct ControlPanel: View {
     @Binding var ageMonths: Double
-    @Binding var intensity: Double
     @State private var isExpanded = true
 
-    private let shortcuts: [Double] = [0, 1, 2, 3, 4, 6, 9, 12]
+    private let shortcuts: [Double] = [0, 1, 2, 3, 4, 6, 9, 12, 24, 36]
+    private let shortcutColumns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 5)
 
     var body: some View {
         let parameters = BabyVisionModel.parameters(ageMonths: ageMonths)
@@ -42,7 +42,6 @@ struct ControlPanel: View {
 
             if isExpanded {
                 stageDetails(stage)
-                intensityControl
             }
         }
         .padding(16)
@@ -52,13 +51,13 @@ struct ControlPanel: View {
     // MARK: - Sous-vues
 
     private var shortcutRow: some View {
-        HStack(spacing: 6) {
+        LazyVGrid(columns: shortcutColumns, spacing: 6) {
             ForEach(shortcuts, id: \.self) { months in
                 let isSelected = abs(ageMonths - months) < 0.01
                 Button {
                     ageMonths = months
                 } label: {
-                    Text("\(Int(months))")
+                    Text(shortcutLabel(for: months))
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background(isSelected ? Color.accentColor : Color.white.opacity(0.15), in: Capsule())
@@ -66,6 +65,15 @@ struct ControlPanel: View {
                 }
                 .accessibilityLabel(BabyVisionModel.ageLabel(ageMonths: months))
             }
+        }
+    }
+
+    private func shortcutLabel(for months: Double) -> String {
+        switch months {
+        case 12: return "1 an"
+        case 24: return "2 ans"
+        case 36: return "3 ans"
+        default: return "\(Int(months))"
         }
     }
 
@@ -94,18 +102,4 @@ struct ControlPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var intensityControl: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("Intensité du flou : ×\(intensityLabel)").font(.caption).foregroundColor(.secondary)
-            Slider(value: $intensity, in: BabyVisionModel.intensityRange, step: 0.5)
-                .accessibilityLabel("Intensité du flou")
-                .accessibilityValue("×\(intensityLabel)")
-        }
-    }
-
-    /// Le curseur avance par demi-pas : « 3 » ou « 3,5 ».
-    private var intensityLabel: String {
-        let whole = Int(intensity.rounded(.down))
-        return intensity == intensity.rounded(.down) ? "\(whole)" : "\(whole),5"
-    }
 }

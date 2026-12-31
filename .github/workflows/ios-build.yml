@@ -1,6 +1,4 @@
-# Workflow GitHub Actions prêt à l'emploi : vérifie que le modèle passe ses tests et que l'app compile.
-# À activer en le copiant vers .github/workflows/ios-build.yml (un push de fichier de workflow demande
-# la permission « workflow » côté GitHub, c'est pourquoi il n'est pas déjà installé).
+# Vérifie que le modèle passe ses tests et que l'app compile sur macOS.
 name: iOS build
 
 on:

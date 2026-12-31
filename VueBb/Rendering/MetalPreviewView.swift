@@ -12,6 +12,9 @@ struct MetalPreviewView: UIViewRepresentable {
     let intensity: Double
     /// `true` : montre l'image d'origine (comparaison « œil d'adulte »).
     let showOriginal: Bool
+    /// Défaut visuel simulé ; `nil` = vue de bébé (selon l'âge).
+    let condition: VisionCondition?
+    let conditionSeverity: Double
 
     func makeCoordinator() -> Renderer {
         Renderer(frameStore: frameStore)
@@ -34,7 +37,9 @@ struct MetalPreviewView: UIViewRepresentable {
             ageMonths: ageMonths,
             intensity: intensity,
             showOriginal: showOriginal,
-            useDemoScene: !cameraIsLive
+            useDemoScene: !cameraIsLive,
+            condition: condition,
+            conditionSeverity: conditionSeverity
         )
     }
 
@@ -47,6 +52,8 @@ struct MetalPreviewView: UIViewRepresentable {
             var intensity: Double = BabyVisionModel.defaultIntensity
             var showOriginal = false
             var useDemoScene = false
+            var condition: VisionCondition?
+            var conditionSeverity: Double = VisionCondition.defaultSeverity
         }
 
         /// Mis à jour depuis le thread principal (`updateUIView`) et lu dans `draw(in:)`,
@@ -58,11 +65,6 @@ struct MetalPreviewView: UIViewRepresentable {
         private let ciContext: CIContext
         private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         private let frameStore: FrameStore
-
-        /// Core Image a son origine en bas à gauche, Metal en haut à gauche : on retourne l'image
-        /// verticalement avant de l'écrire dans la texture. Si l'image apparaît à l'envers sur
-        /// appareil, passer cette constante à `false` (voir README, « Points à vérifier »).
-        private static let flipVertically = true
 
         init(frameStore: FrameStore) {
             self.frameStore = frameStore
@@ -93,6 +95,9 @@ struct MetalPreviewView: UIViewRepresentable {
             let output: CIImage
             if state.showOriginal {
                 output = source
+            } else if let condition = state.condition {
+                let rendering = condition.rendering(severity: state.conditionSeverity)
+                output = ConditionRenderer.apply(to: source, rendering: rendering)
             } else {
                 let parameters = BabyVisionModel.parameters(ageMonths: state.ageMonths)
                 let fieldOfView = (liveImage != nil ? frameStore.shortSideFieldOfView() : nil)
@@ -121,22 +126,19 @@ struct MetalPreviewView: UIViewRepresentable {
             commandBuffer.commit()
         }
 
-        /// Remplit `size` en conservant les proportions (recadrage centré), avec retournement vertical éventuel.
+        /// Remplit `size` en conservant les proportions (recadrage centré).
+        /// `CIContext.render(_:to:)` gère la différence d'origine (Core Image en bas à gauche,
+        /// Metal en haut à gauche) : aucun retournement manuel n'est nécessaire.
         private static func aspectFill(_ image: CIImage, into size: CGSize) -> CIImage {
             let extent = image.extent
             let scale = max(size.width / extent.width, size.height / extent.height)
             let scaledWidth = extent.width * scale
             let scaledHeight = extent.height * scale
 
-            var transform = CGAffineTransform(translationX: -extent.origin.x, y: -extent.origin.y)
+            let transform = CGAffineTransform(translationX: -extent.origin.x, y: -extent.origin.y)
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: (size.width - scaledWidth) / 2,
                                                  y: (size.height - scaledHeight) / 2))
-            if flipVertically {
-                transform = transform
-                    .concatenating(CGAffineTransform(scaleX: 1, y: -1))
-                    .concatenating(CGAffineTransform(translationX: 0, y: size.height))
-            }
             return image.transformed(by: transform)
         }
     }
