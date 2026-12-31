@@ -11,7 +11,7 @@ struct InfoSheet: View {
         NavigationStack {
             List {
                 Section("Comment ça marche") {
-                    Text("VueBb simule, de façon illustrative, ce qu'un bébé perçoit de la naissance à 12 mois. Deux effets évoluent avec l'âge : la netteté (flou) et l'intensité des couleurs.")
+                    Text("Vue de Bébé simule, de façon illustrative, ce qu'un bébé perçoit de la naissance à 12 mois. Deux effets évoluent avec l'âge : la netteté (flou) et l'intensité des couleurs.")
                     Text("La force du flou est multipliée par 3 par rapport à l'angle de champ réel de la caméra, pour compenser le fait que l'écran est regardé de plus loin et occupe un angle plus petit.")
                 }
 
