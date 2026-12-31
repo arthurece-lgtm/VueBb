@@ -26,19 +26,20 @@ final class FrameStore {
 
     func update(image: CIImage) {
         lock.lock()
+        defer { lock.unlock() }
         self.image = image
-        lock.unlock()
     }
 
     func update(shortSideFieldOfView: Double?) {
         lock.lock()
+        defer { lock.unlock() }
         fieldOfView = shortSideFieldOfView
-        lock.unlock()
     }
 
     func clear() {
         lock.lock()
+        defer { lock.unlock() }
         image = nil
-        lock.unlock()
+        fieldOfView = nil
     }
 }

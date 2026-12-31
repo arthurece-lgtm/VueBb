@@ -1,38 +1,42 @@
-import XCTest
+import Testing
 @testable import VueBbCore
 
-final class VisionConditionTests: XCTestCase {
+@Suite("VisionCondition Tests")
+struct VisionConditionTests {
 
-    func testZeroSeverityHasNoEffect() {
-        for condition in VisionCondition.allCases {
-            let r = condition.rendering(severity: 0)
-            XCTAssertEqual(r.blurFraction, 0, accuracy: 1e-12, condition.title)
-            XCTAssertEqual(r.directionalBlurFraction, 0, accuracy: 1e-12, condition.title)
-            XCTAssertEqual(r.colorDeficiencySeverity, 0, accuracy: 1e-12, condition.title)
-            XCTAssertEqual(r.contrast, 1, accuracy: 1e-12, condition.title)
-        }
+    @Test("Sévérité zéro = aucun effet", arguments: VisionCondition.allCases)
+    func zeroSeverityHasNoEffect(condition: VisionCondition) {
+        let r = condition.rendering(severity: 0)
+        #expect(r.blurFraction == 0)
+        #expect(r.directionalBlurFraction == 0)
+        #expect(r.colorDeficiencySeverity == 0)
+        #expect(r.contrast == 1)
     }
 
-    func testSeverityIsClamped() {
-        XCTAssertEqual(VisionCondition.myopia.rendering(severity: 5), VisionCondition.myopia.rendering(severity: 1))
-        XCTAssertEqual(VisionCondition.myopia.rendering(severity: -1), VisionCondition.myopia.rendering(severity: 0))
+    @Test("Sévérité bornée entre 0 et 1")
+    func severityIsClamped() {
+        #expect(VisionCondition.myopia.rendering(severity: 5) == VisionCondition.myopia.rendering(severity: 1))
+        #expect(VisionCondition.myopia.rendering(severity: -1) == VisionCondition.myopia.rendering(severity: 0))
     }
 
-    func testMyopiaBlurGrowsWithSeverity() {
+    @Test("Flou de myopie croissant avec la sévérité")
+    func myopiaBlurGrowsWithSeverity() {
         let low = VisionCondition.myopia.rendering(severity: 0.2).blurFraction
         let high = VisionCondition.myopia.rendering(severity: 0.9).blurFraction
-        XCTAssertGreaterThan(high, low)
+        #expect(high > low)
     }
 
-    func testGlaucomaTunnelShrinksWithSeverity() throws {
-        let mild = try XCTUnwrap(VisionCondition.glaucoma.rendering(severity: 0.1).tunnelRadiusFraction)
-        let severe = try XCTUnwrap(VisionCondition.glaucoma.rendering(severity: 1).tunnelRadiusFraction)
-        XCTAssertLessThan(severe, mild)
+    @Test("Tunnel du glaucome rétrécit avec la sévérité")
+    func glaucomaTunnelShrinksWithSeverity() throws {
+        let mild = try #require(VisionCondition.glaucoma.rendering(severity: 0.1).tunnelRadiusFraction)
+        let severe = try #require(VisionCondition.glaucoma.rendering(severity: 1).tunnelRadiusFraction)
+        #expect(severe < mild)
     }
 
-    func testColorDeficiencyKinds() {
-        XCTAssertEqual(VisionCondition.protanopia.rendering(severity: 1).colorDeficiency, .protanopia)
-        XCTAssertEqual(VisionCondition.deuteranopia.rendering(severity: 1).colorDeficiency, .deuteranopia)
-        XCTAssertEqual(VisionCondition.tritanopia.rendering(severity: 1).colorDeficiency, .tritanopia)
+    @Test("Types de daltonisme")
+    func colorDeficiencyKinds() {
+        #expect(VisionCondition.protanopia.rendering(severity: 1).colorDeficiency == .protanopia)
+        #expect(VisionCondition.deuteranopia.rendering(severity: 1).colorDeficiency == .deuteranopia)
+        #expect(VisionCondition.tritanopia.rendering(severity: 1).colorDeficiency == .tritanopia)
     }
 }

@@ -4,7 +4,7 @@ import Foundation
 ///
 /// L'app ne connaît pas la distance des objets : myopie, hypermétropie et presbytie sont donc rendues
 /// par un flou **uniforme** (pas de netteté « de près » ou « de loin »). Aucune valeur n'est une mesure médicale.
-public enum VisionCondition: String, CaseIterable, Identifiable, Equatable {
+public enum VisionCondition: String, CaseIterable, Identifiable, Equatable, Sendable {
     case myopia
     case hyperopia
     case presbyopia
@@ -115,13 +115,13 @@ public enum VisionCondition: String, CaseIterable, Identifiable, Equatable {
 }
 
 /// Type de daltonisme (dichromatie).
-public enum ColorDeficiency: Equatable {
+public enum ColorDeficiency: Equatable, Sendable {
     case protanopia, deuteranopia, tritanopia
 }
 
 /// Paramètres de rendu d'un défaut visuel. Les longueurs sont des **fractions du côté court** de l'image,
 /// pour que l'effet ne dépende pas de la résolution.
-public struct ConditionRendering: Equatable {
+public struct ConditionRendering: Equatable, Sendable {
     /// σ du flou gaussien (fraction du côté court).
     public var blurFraction: Double = 0
     /// Longueur du flou directionnel (astigmatisme) et sa direction.

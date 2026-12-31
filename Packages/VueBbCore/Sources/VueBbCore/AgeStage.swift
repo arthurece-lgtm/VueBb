@@ -4,7 +4,7 @@ import Foundation
 ///
 /// Le texte de `lines` reformule UNIQUEMENT ce que disent les pages de référence
 /// (voir README § « Source de référence et synthèse fidèle »). Ne rien ajouter qui n'y figure pas.
-public struct AgeStage: Equatable, Identifiable {
+public struct AgeStage: Equatable, Identifiable, Sendable {
     public let id: String
     public let title: String
     /// Premier âge (en mois) couvert par l'étape.

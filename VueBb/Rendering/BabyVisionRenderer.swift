@@ -9,6 +9,7 @@ import VueBbCore
 /// voir README § « Feuille de route ».
 enum BabyVisionRenderer {
 
+    /// Applique la chaîne de filtres « vision de bébé » à l'image source.
     /// - Parameters:
     ///   - source: image d'origine (origine Core Image en bas à gauche, orientée en portrait).
     ///   - parameters: paramètres issus de `BabyVisionModel` pour l'âge simulé.

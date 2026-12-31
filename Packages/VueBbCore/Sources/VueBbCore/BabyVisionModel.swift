@@ -5,7 +5,7 @@ import Foundation
 /// Toutes les valeurs numériques de ce modèle sont documentées dans le README
 /// (§ « Modèle de simulation ») avec leur statut : **S** (issue de la source)
 /// ou **H** (hypothèse d'ingénierie, à valider).
-public struct BabyVisionParameters: Equatable {
+public struct BabyVisionParameters: Equatable, Sendable {
     /// Âge simulé, en mois (0 = naissance, 12 = un an).
     public let ageMonths: Double
     /// Acuité décimale. 1,0 = adulte (20/20). 1/30 à la naissance (S).

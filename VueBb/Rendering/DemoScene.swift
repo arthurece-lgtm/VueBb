@@ -28,8 +28,10 @@ enum DemoScene {
             let eyeOffsets: [CGFloat] = [-62, 62]
             for dx in eyeOffsets {
                 let eye = CGRect(x: 360 + dx - 28, y: 260, width: 56, height: 36)
-                UIColor.white.setFill(); g.fillEllipse(in: eye)
-                UIColor(white: 0.2, alpha: 1).setStroke(); g.strokeEllipse(in: eye)
+                UIColor.white.setFill()
+                g.fillEllipse(in: eye)
+                UIColor(white: 0.2, alpha: 1).setStroke()
+                g.strokeEllipse(in: eye)
                 UIColor(red: 0.16, green: 0.27, blue: 0.47, alpha: 1).setFill()
                 g.fillEllipse(in: CGRect(x: 360 + dx - 11, y: 267, width: 22, height: 22))
             }
@@ -51,18 +53,36 @@ enum DemoScene {
             }
 
             // Couleurs primaires
-            func shape(_ color: UIColor, _ draw: () -> Void) { color.setFill(); draw() }
-            shape(UIColor(red: 0.86, green: 0.12, blue: 0.14, alpha: 1)) { g.fillEllipse(in: CGRect(x: 50, y: 700, width: 190, height: 190)) }
-            shape(UIColor(red: 0.12, green: 0.24, blue: 0.82, alpha: 1)) { g.fill(CGRect(x: 275, y: 710, width: 170, height: 170)) }
+            func shape(_ color: UIColor, _ draw: () -> Void) {
+                color.setFill()
+                draw()
+            }
+            shape(UIColor(red: 0.86, green: 0.12, blue: 0.14, alpha: 1)) {
+                g.fillEllipse(in: CGRect(x: 50, y: 700, width: 190, height: 190))
+            }
+            shape(UIColor(red: 0.12, green: 0.24, blue: 0.82, alpha: 1)) {
+                g.fill(CGRect(x: 275, y: 710, width: 170, height: 170))
+            }
             shape(UIColor(red: 0.12, green: 0.67, blue: 0.24, alpha: 1)) {
-                g.move(to: CGPoint(x: 480, y: 890)); g.addLine(to: CGPoint(x: 580, y: 700)); g.addLine(to: CGPoint(x: 680, y: 890)); g.fillPath()
+                g.move(to: CGPoint(x: 480, y: 890))
+                g.addLine(to: CGPoint(x: 580, y: 700))
+                g.addLine(to: CGPoint(x: 680, y: 890))
+                g.fillPath()
             }
 
             // Couleurs secondaires
-            shape(UIColor(red: 0.98, green: 0.82, blue: 0.12, alpha: 1)) { g.fillEllipse(in: CGRect(x: 70, y: 980, width: 150, height: 150)) }
-            shape(UIColor(red: 0.94, green: 0.51, blue: 0.12, alpha: 1)) { g.fill(CGRect(x: 275, y: 990, width: 140, height: 140)) }
-            shape(UIColor(red: 0.59, green: 0.24, blue: 0.67, alpha: 1)) { g.fillEllipse(in: CGRect(x: 470, y: 980, width: 130, height: 130)) }
-            shape(UIColor(red: 0.94, green: 0.55, blue: 0.71, alpha: 1)) { g.fill(CGRect(x: 610, y: 990, width: 80, height: 120)) }
+            shape(UIColor(red: 0.98, green: 0.82, blue: 0.12, alpha: 1)) {
+                g.fillEllipse(in: CGRect(x: 70, y: 980, width: 150, height: 150))
+            }
+            shape(UIColor(red: 0.94, green: 0.51, blue: 0.12, alpha: 1)) {
+                g.fill(CGRect(x: 275, y: 990, width: 140, height: 140))
+            }
+            shape(UIColor(red: 0.59, green: 0.24, blue: 0.67, alpha: 1)) {
+                g.fillEllipse(in: CGRect(x: 470, y: 980, width: 130, height: 130))
+            }
+            shape(UIColor(red: 0.94, green: 0.55, blue: 0.71, alpha: 1)) {
+                g.fill(CGRect(x: 610, y: 990, width: 80, height: 120))
+            }
         }
 
         return CIImage(image: rendered)

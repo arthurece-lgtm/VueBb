@@ -21,8 +21,10 @@ final class CameraController: NSObject, ObservableObject {
     let frameStore = FrameStore()
 
     // Format de sortie fixe : 1280×720 capteur (paysage) → 720×1280 une fois tourné en portrait.
-    private static let longSide = 1280.0
-    private static let shortSide = 720.0
+    static let longSide = 1280.0
+    static let shortSide = 720.0
+    /// Dimensions de l'image portrait produite (largeur × hauteur).
+    static let portraitImageSize = CGSize(width: shortSide, height: longSide)
 
     private let session = AVCaptureSession()
     private let output = AVCaptureVideoDataOutput()

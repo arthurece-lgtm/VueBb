@@ -66,11 +66,6 @@ struct MetalPreviewView: UIViewRepresentable {
         private let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         private let frameStore: FrameStore
 
-        /// `CIContext.render(_:to:)` sur une texture Metal gère déjà la différence d'origine
-        /// (Core Image en bas à gauche, Metal en haut à gauche) : aucun retournement manuel
-        /// n'est nécessaire, sinon l'image apparaît à l'envers.
-        private static let flipVertically = false
-
         init(frameStore: FrameStore) {
             self.frameStore = frameStore
             let device = MTLCreateSystemDefaultDevice()
@@ -131,22 +126,19 @@ struct MetalPreviewView: UIViewRepresentable {
             commandBuffer.commit()
         }
 
-        /// Remplit `size` en conservant les proportions (recadrage centré), avec retournement vertical éventuel.
+        /// Remplit `size` en conservant les proportions (recadrage centré).
+        /// `CIContext.render(_:to:)` gère la différence d'origine (Core Image en bas à gauche,
+        /// Metal en haut à gauche) : aucun retournement manuel n'est nécessaire.
         private static func aspectFill(_ image: CIImage, into size: CGSize) -> CIImage {
             let extent = image.extent
             let scale = max(size.width / extent.width, size.height / extent.height)
             let scaledWidth = extent.width * scale
             let scaledHeight = extent.height * scale
 
-            var transform = CGAffineTransform(translationX: -extent.origin.x, y: -extent.origin.y)
+            let transform = CGAffineTransform(translationX: -extent.origin.x, y: -extent.origin.y)
                 .concatenating(CGAffineTransform(scaleX: scale, y: scale))
                 .concatenating(CGAffineTransform(translationX: (size.width - scaledWidth) / 2,
                                                  y: (size.height - scaledHeight) / 2))
-            if flipVertically {
-                transform = transform
-                    .concatenating(CGAffineTransform(scaleX: 1, y: -1))
-                    .concatenating(CGAffineTransform(translationX: 0, y: size.height))
-            }
             return image.transformed(by: transform)
         }
     }

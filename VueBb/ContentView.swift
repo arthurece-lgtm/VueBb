@@ -13,6 +13,8 @@ struct ContentView: View {
     @State private var conditionSeverity: Double = VisionCondition.defaultSeverity
     /// Position (dans la vue) du dernier appui de mise au point, pour afficher le carré indicateur.
     @State private var focusPoint: CGPoint?
+    /// Taille de la vue contenant l'image, pour le calcul du centre de mise au point.
+    @State private var viewSize: CGSize = .zero
 
     var body: some View {
         ZStack {
@@ -43,6 +45,8 @@ struct ContentView: View {
                             .transition(.opacity)
                     }
                 }
+                .onAppear { viewSize = proxy.size }
+                .onChange(of: proxy.size) { newSize in viewSize = newSize }
             }
             .ignoresSafeArea()
 
@@ -83,7 +87,7 @@ struct ContentView: View {
     /// Convertit un appui dans la vue (image remplie en « aspect fill ») en point normalisé de l'image portrait.
     private func focus(at location: CGPoint, viewSize: CGSize) {
         guard camera.status == .running, viewSize.width > 0, viewSize.height > 0 else { return }
-        let imageSize = CGSize(width: 720, height: 1280)  // format fixe de CameraController
+        let imageSize = CameraController.portraitImageSize
         let scale = max(viewSize.width / imageSize.width, viewSize.height / imageSize.height)
         let x = ((location.x - viewSize.width / 2) / scale + imageSize.width / 2) / imageSize.width
         let y = ((location.y - viewSize.height / 2) / scale + imageSize.height / 2) / imageSize.height
@@ -93,8 +97,7 @@ struct ContentView: View {
 
     /// Affiche brièvement le carré de mise au point (au centre si `location` est nil).
     private func showFocusIndicator(at location: CGPoint?) {
-        let screen = UIScreen.main.bounds
-        let point = location ?? CGPoint(x: screen.midX, y: screen.midY)
+        let point = location ?? CGPoint(x: viewSize.width / 2, y: viewSize.height / 2)
         withAnimation(.easeOut(duration: 0.15)) { focusPoint = point }
         Task {
             try? await Task.sleep(for: .seconds(1))

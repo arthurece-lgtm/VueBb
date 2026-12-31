@@ -1,4 +1,4 @@
-// swift-tools-version:5.7
+// swift-tools-version:6.0
 import PackageDescription
 
 // Cœur « métier » de VueBb : le modèle de vision du nourrisson.
